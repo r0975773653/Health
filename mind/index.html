@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>心理</title>
+<style>
+html,body{margin:0;height:100%;background:#F8FAFC;color:#18181B;font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
+@media (prefers-color-scheme:dark){html,body{background:#09090B;color:#F4F4F5}input{background:#111113!important;color:#F4F4F5!important;border-color:#333!important}}
+.g{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+form{width:100%;max-width:320px;text-align:center}
+h1{font-size:22px;margin:0 0 6px}p{margin:0 0 20px;color:#71717A;font-size:14px}
+input{width:100%;box-sizing:border-box;font-size:18px;padding:14px 16px;border-radius:12px;border:1px solid #D4D4D8;background:#fff;color:#18181B;text-align:center;letter-spacing:.1em}
+button{width:100%;margin-top:12px;font-size:16px;font-weight:600;padding:14px;border:0;border-radius:12px;background:#18181B;color:#fff;cursor:pointer}
+@media (prefers-color-scheme:dark){button{background:#F4F4F5;color:#09090B}}
+button:disabled{opacity:.6}#m{min-height:22px;margin-top:12px;font-size:14px;color:#C53030}
+</style></head><body>
+<div class="g"><form id="f"><h1>心理</h1><p>請輸入密碼</p>
+<input id="pw" type="password" autocomplete="current-password" autofocus aria-label="密碼">
+<button id="b">打開</button><div id="m" role="status"></div></form></div>
+<script>
+(function(){
+var SALT='Jdpjy5/yraE6saxG0Et8Gg==',f=document.getElementById('f'),m=document.getElementById('m'),b=document.getElementById('b'),pw=document.getElementById('pw');
+function b64(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
+async function open(p){
+  b.disabled=true;m.style.color='#71717A';m.textContent='解鎖中…';
+  try{
+    var base=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);
+    var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(SALT),iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    var u=new Uint8Array(await (await fetch('d.bin',{cache:'no-cache'})).arrayBuffer()),j;
+    try{j=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))))}catch(e){throw new Error('pw')}
+    try{localStorage.setItem('mind-pw',p)}catch(e){}
+    document.open();document.write(j.html);document.close();
+  }catch(e){b.disabled=false;m.style.color='#C53030';m.textContent=e.message==='pw'?'密碼不對，再試一次':'載入失敗，請重新整理';try{localStorage.removeItem('mind-pw')}catch(x){}}
+}
+f.addEventListener('submit',function(e){e.preventDefault();if(pw.value.trim())open(pw.value.trim())});
+try{var s=localStorage.getItem('mind-pw');if(s){pw.value=s;open(s)}}catch(e){}
+})();
+</script></body></html>
